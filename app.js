@@ -141,7 +141,7 @@ function authMessage(err) {
 /* ------------------------------------------------------------------ */
 
 function show(id) {
-  ["login", "pending", "denied", "setup", "app"].forEach((s) => {
+  ["login", "loading", "pending", "denied", "setup", "app"].forEach((s) => {
     const el = $(s);
     if (el) el.classList.toggle("show", s === id);
   });
