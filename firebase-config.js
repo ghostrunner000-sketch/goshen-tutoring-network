@@ -1,14 +1,13 @@
 // Firebase web configuration for Goshen Tutoring Network.
 //
-// Replace every PASTE_... value with the config Firebase shows when you
-// register the web app (Project settings -> Your apps -> SDK setup and
-// configuration). These values are not secret; they only identify the
-// project to the browser.
+// These values are not secret; they only identify the Firebase project to the
+// browser. Get them from Project settings -> Your apps -> SDK setup and
+// configuration in the Firebase console.
 window.GTN_FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyD2umGEiUAmoZDkEPQcPaXNwA7Pb5I9JDk",
+  authDomain: "goshen-tutoring.firebaseapp.com",
+  projectId: "goshen-tutoring",
+  storageBucket: "goshen-tutoring.firebasestorage.app",
+  messagingSenderId: "786445775014",
+  appId: "1:786445775014:web:32cf6303027fc75cb2c467"
 };
