@@ -39,7 +39,7 @@ instead of the sign-in button.
 
 ## Access model
 
-- `@student.gcsny.org` accounts are auto-approved.
+- `@student.gcsny.org` and `@gcsny.org` accounts are auto-approved.
 - Any other Google account can sign in but waits for admin approval.
 - Only admins can approve accounts and assign tutors. Tutors edit their own
   listing; admins can edit any listing.

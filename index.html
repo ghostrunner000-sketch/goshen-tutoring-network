@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -39,7 +39,7 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
 <div class="login screen show" id="loading">
   <div class="box">
     <div class="brand"><span class="crest">G</span><span>GOSHEN<small>TUTORING NETWORK</small></span></div>
-    <h1>Loading…</h1>
+    <h1>Loadingâ€¦</h1>
     <p id="loadNote">Checking your account.</p>
     <button class="btn light" id="retryLoad" type="button" style="display:none;margin-top:10px">Reload</button>
   </div>
@@ -51,7 +51,7 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
     <h1>Sign in to GTN</h1>
     <p>Use your Google account to open the tutoring portal.</p>
     <button class="google" id="google"><span class="g">G</span>Continue with Google</button>
-    <p class="note" id="loginNote">Students with a <b>@student.gcsny.org</b> account get instant access. Any other Google account can sign in and will wait for an admin to approve it.</p>
+    <p class="note" id="loginNote">Students and staff with a <b>@student.gcsny.org</b> or <b>@gcsny.org</b> account get instant access. Any other Google account can sign in and will wait for an admin to approve it.</p>
     <p class="err" id="authError"></p>
     <button class="linkbtn" id="redirectBtn" type="button">Trouble signing in? Use full-page sign-in</button>
   </div>
@@ -153,7 +153,7 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
               <option value="1">Period 1</option><option value="2">Period 2</option><option value="3">Period 3</option>
               <option value="4">Period 4</option><option value="5">Period 5</option><option value="6">Period 6</option>
               <option value="7">Period 7</option><option value="8">Period 8</option><option value="9">Period 9</option>
-              <option value="10">10th period · After school</option>
+              <option value="10">10th period Â· After school</option>
             </select>
           </div>
           <div id="tutors" class="tutors"></div>
@@ -185,7 +185,7 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
                   <label><input type="checkbox" name="periods" value="7"> P7</label>
                   <label><input type="checkbox" name="periods" value="8"> P8</label>
                   <label><input type="checkbox" name="periods" value="9"> P9</label>
-                  <label><input type="checkbox" name="periods" value="10"> 10th · After school</label>
+                  <label><input type="checkbox" name="periods" value="10"> 10th Â· After school</label>
                 </div></div>
                 <div class="field full"><label for="topic">What are you working on? (optional)</label><input id="topic"></div>
               </div>
@@ -210,7 +210,7 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
         <div class="panel">
           <h2>What can you help with?</h2>
           <p class="sub">Changes save to the shared tutor list and show up for students and admins right away.</p>
-          <p class="sub" id="profileMissing" style="display:none"><b>Your tutor listing has not been created yet.</b> Ask an admin to switch your account to Tutor in Admin → Club members.</p>
+          <p class="sub" id="profileMissing" style="display:none"><b>Your tutor listing has not been created yet.</b> Ask an admin to switch your account to Tutor in Admin â†’ Club members.</p>
           <form id="tutorForm">
             <div class="fields">
               <div class="field"><label for="tgrade">Grade</label><select id="tgrade">
@@ -248,11 +248,11 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
             <thead><tr><th>Tutor</th><th>Grade</th><th>Subjects</th><th>Days</th><th>Periods</th><th></th></tr></thead>
             <tbody id="adminTutors"></tbody>
           </table></div>
-          <p class="sub" style="margin-top:10px">Subjects, days and periods are comma separated. Periods are numbers 1–10.</p>
+          <p class="sub" style="margin-top:10px">Subjects, days and periods are comma separated. Periods are numbers 1â€“10.</p>
         </div>
         <div class="panel">
           <h2>Club members</h2>
-          <p class="sub">Students sign in with Google. @student.gcsny.org accounts are approved automatically; everyone else waits here for approval.</p>
+          <p class="sub">Students and staff sign in with Google. <b>@student.gcsny.org</b> and <b>@gcsny.org</b> accounts are approved automatically; everyone else waits here for approval.</p>
           <div class="tablewrap"><table>
             <thead><tr><th>Member account</th><th>Status</th><th>Admin access</th><th>Tutor listing</th><th></th></tr></thead>
             <tbody id="memberRows"></tbody>
@@ -267,11 +267,11 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
 
 <div class="toast" id="toast"></div>
 
-<script src="firebase-config.js?v=2026-12-09.1"></script>
-<script type="module" src="app.js?v=2026-12-09.1"></script>
+<script src="firebase-config.js?v=2026-12-09.2"></script>
+<script type="module" src="app.js?v=2026-12-09.2"></script>
 <script>
 (function () {
-  var BUILD = "2026-12-09.1";
+  var BUILD = "2026-12-09.2";
 
   function showLogin(message) {
     var loading = document.getElementById("loading");
@@ -318,3 +318,4 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
 </script>
 </body>
 </html>
+

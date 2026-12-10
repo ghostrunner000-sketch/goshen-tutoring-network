@@ -10,7 +10,7 @@ build step. Push to `main` and GitHub Pages publishes it.
 
 | Sign-in email | Result |
 |---|---|
-| `@student.gcsny.org` | Auto-approved on first sign-in (student access) |
+| `@student.gcsny.org` or `@gcsny.org` | Auto-approved on first sign-in (student/staff access) |
 | Any other Google account | Created as **pending**; an admin must approve it |
 | Admin | A member with `role: "admin"` in Firestore |
 
@@ -124,7 +124,7 @@ the same value for all three). Open tabs then pull the new files automatically.
 
 ## 10. Test checklist
 
-- Sign in with a `@student.gcsny.org` account → should land in the portal immediately.
+- Sign in with a `@student.gcsny.org` or `@gcsny.org` account → should land in the portal immediately.
 - Sign in with a personal Gmail → should show "Waiting for approval".
 - Approve it from the admin account → the pending tab should switch to the portal by itself.
 - Submit a request as a student → refresh → it should still be there.

@@ -4,7 +4,7 @@ rules_version = '2';
 //
 // Access model:
 //   - Any verified Google account can sign in.
-//   - @student.gcsny.org accounts are auto-approved on first sign-in.
+//   - @student.gcsny.org and @gcsny.org accounts are auto-approved on first sign-in.
 //   - Every other account starts as "pending" and needs an admin approval.
 //   - Admins are members with role == "admin".
 //
@@ -25,7 +25,7 @@ service cloud.firestore {
     }
 
     function schoolEmail() {
-      return email().matches('(?i).*@student\\.gcsny\\.org$');
+      return email().matches('(?i).*@((student\\.)?gcsny\\.org)$');
     }
 
     function memberPath(uid) {
@@ -74,7 +74,12 @@ service cloud.firestore {
 
       allow update: if isAdmin()
         || (signedIn() && request.auth.uid == uid
-            && onlyChanged(['name', 'grade', 'updatedAt']));
+            && onlyChanged(['name', 'grade', 'updatedAt']))
+        || (signedIn() && request.auth.uid == uid
+            && schoolEmail()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'approved'
+            && onlyChanged(['status', 'updatedAt']));
 
       allow delete: if isAdmin();
     }

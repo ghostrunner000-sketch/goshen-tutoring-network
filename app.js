@@ -25,7 +25,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
-const SCHOOL_DOMAIN = "student.gcsny.org";
+const SCHOOL_DOMAINS = ["student.gcsny.org", "gcsny.org"];
 const SUBJECTS = ["Math", "English", "Science", "Biology", "History", "Spanish", "Study skills"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
@@ -63,6 +63,10 @@ function esc(v) {
 }
 
 const per = (n) => (Number(n) === 10 ? "10th period · After school" : "Period " + n);
+const isSchoolEmail = (email) => {
+  const e = String(email || "").toLowerCase();
+  return SCHOOL_DOMAINS.some((d) => e.endsWith("@" + d));
+};
 const ini = (name) => String(name || "?").split(/\s+/).map((x) => x[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
 const tsSeconds = (v) => (v && typeof v.seconds === "number" ? v.seconds : 0);
 const rDays = (r) => (r.days && r.days.length ? r.days : r.day ? [r.day] : []);
@@ -219,16 +223,20 @@ async function onSignedIn(user) {
     let snap = await getDoc(ref);
     if (!snap.exists()) {
       const email = user.email || "";
-      const school = email.toLowerCase().endsWith("@" + SCHOOL_DOMAIN);
       await setDoc(ref, {
         email: email,
         name: user.displayName || email.split("@")[0] || "GTN member",
         role: "member",
-        status: school ? "approved" : "pending",
+        status: isSchoolEmail(email) ? "approved" : "pending",
         isTutor: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+    } else if (isSchoolEmail(user.email) && snap.data().status === "pending") {
+      // School accounts created before they were auto-approved: fix on next sign-in.
+      try {
+        await updateDoc(ref, { status: "approved", updatedAt: serverTimestamp() });
+      } catch (_) {}
     }
     if (memberUnsub) memberUnsub();
     memberUnsub = onSnapshot(ref, (s) => {
