@@ -118,6 +118,10 @@ git push origin main
 GitHub Pages republishes in about a minute. Make sure **Settings → Pages** uses
 **Deploy from a branch → main → / (root)**.
 
+On each deploy, change the build stamp in `version.js`, in the `?v=` on the two
+scripts at the bottom of `index.html`, and in `var BUILD` in `index.html` (use
+the same value for all three). Open tabs then pull the new files automatically.
+
 ## 10. Test checklist
 
 - Sign in with a `@student.gcsny.org` account → should land in the portal immediately.

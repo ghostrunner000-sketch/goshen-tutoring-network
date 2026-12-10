@@ -45,6 +45,7 @@ let members = [];
 let memberUnsub = null;
 let dataUnsubs = [];
 let dataKey = "";
+let loadWatch = [];
 const reqFilters = { subject: "", day: "", period: "", onlyMatch: false };
 
 /* ------------------------------------------------------------------ */
@@ -140,7 +141,36 @@ function authMessage(err) {
 /* Screens + auth                                                      */
 /* ------------------------------------------------------------------ */
 
+function isLoadingScreen() {
+  const el = $("loading");
+  return !!el && el.classList.contains("show");
+}
+
+function stopLoadWatch() {
+  loadWatch.forEach((t) => clearTimeout(t));
+  loadWatch = [];
+}
+
+function startLoadWatch() {
+  stopLoadWatch();
+  // Friendly hint if the session check is slow.
+  loadWatch.push(setTimeout(() => {
+    if (!isLoadingScreen()) return;
+    const note = $("loadNote");
+    if (note) note.textContent = "This is taking longer than usual. Check your internet connection, then reload.";
+    const btn = $("retryLoad");
+    if (btn) btn.style.display = "";
+  }, 5000));
+  // Never stay stuck on the loading screen forever.
+  loadWatch.push(setTimeout(() => {
+    if (!isLoadingScreen()) return;
+    $("authError").textContent = "Couldn't confirm your session. Check your internet connection and try again.";
+    show("login");
+  }, 15000));
+}
+
 function show(id) {
+  if (id !== "loading") stopLoadWatch();
   ["login", "loading", "pending", "denied", "setup", "app"].forEach((s) => {
     const el = $(s);
     if (el) el.classList.toggle("show", s === id);
@@ -799,6 +829,7 @@ function go(view) {
 function bindStaticEvents() {
   $("google").addEventListener("click", () => doSignIn(false));
   $("redirectBtn").addEventListener("click", () => doSignIn(true));
+  $("retryLoad").addEventListener("click", () => location.reload());
   $("pendingSignout").addEventListener("click", () => { $("authError").textContent = ""; signOut(auth); });
   $("deniedSignout").addEventListener("click", () => { $("authError").textContent = ""; signOut(auth); });
   $("logout").addEventListener("click", () => { $("authError").textContent = ""; signOut(auth); });
@@ -835,10 +866,12 @@ function bindStaticEvents() {
 }
 
 function init() {
+  window.GTN_APP_READY = true;
   if (!configured) {
     show("setup");
     return;
   }
+  startLoadWatch();
   app = initializeApp(cfg);
   auth = getAuth(app);
   db = getFirestore(app);

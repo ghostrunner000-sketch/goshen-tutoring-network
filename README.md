@@ -18,6 +18,17 @@ profile** tab, and the change is shared with every account instantly.
 
 Push to `main`. GitHub Pages publishes from the repository root.
 
+Pages and browsers cache files for a few minutes, so every deploy bumps a build
+stamp in three places (all the same value) and open tabs update themselves
+instead of needing a hard refresh:
+
+1. `version.js` → `window.GTN_VERSION`
+2. `index.html` → the `?v=` on `firebase-config.js` and `app.js`
+3. `index.html` → `var BUILD = "..."` in the update checker
+
+If you skip a bump, the site still works; older tabs just keep the older code
+until they are reloaded.
+
 ## First-time setup
 
 See **`SETUP.md`** for the Firebase project, Google sign-in, OAuth consent
@@ -30,4 +41,5 @@ instead of the sign-in button.
 
 - `@student.gcsny.org` accounts are auto-approved.
 - Any other Google account can sign in but waits for admin approval.
-- Only admins can approve accounts, assign tutors and edit tutor availability.
+- Only admins can approve accounts and assign tutors. Tutors edit their own
+  listing; admins can edit any listing.

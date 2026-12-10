@@ -41,6 +41,7 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
     <div class="brand"><span class="crest">G</span><span>GOSHEN<small>TUTORING NETWORK</small></span></div>
     <h1>Loading…</h1>
     <p id="loadNote">Checking your account.</p>
+    <button class="btn light" id="retryLoad" type="button" style="display:none;margin-top:10px">Reload</button>
   </div>
 </div>
 
@@ -266,16 +267,54 @@ main{padding:23px 0 40px}.view{display:none}.view.active{display:block}.pagehead
 
 <div class="toast" id="toast"></div>
 
-<script src="firebase-config.js"></script>
-<script type="module" src="app.js"></script>
+<script src="firebase-config.js?v=2026-12-09.1"></script>
+<script type="module" src="app.js?v=2026-12-09.1"></script>
 <script>
-setTimeout(function () {
-  var note = document.getElementById("loadNote");
-  var loading = document.getElementById("loading");
-  if (note && loading && loading.classList.contains("show")) {
-    note.textContent = "Still loading. If this does not change, check your internet connection and refresh.";
+(function () {
+  var BUILD = "2026-12-09.1";
+
+  function showLogin(message) {
+    var loading = document.getElementById("loading");
+    var login = document.getElementById("login");
+    var err = document.getElementById("authError");
+    if (err) err.textContent = message;
+    if (login) login.classList.add("show");
+    if (loading) loading.classList.remove("show");
   }
-}, 10000);
+
+  // If a newer deploy is live, load it automatically so nobody has to hard refresh.
+  fetch("version.js?t=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.text() : ""; })
+    .then(function (txt) {
+      var m = /GTN_VERSION\s*=\s*"([^"]+)"/.exec(txt || "");
+      if (!m || m[1] === BUILD) return;
+      var url = location.href.replace(/([?&])v=[^&]*/g, "$1").replace(/[?&]$/, "");
+      url += (url.indexOf("?") === -1 ? "?" : "&") + "v=" + encodeURIComponent(m[1]);
+      location.replace(url);
+    })
+    .catch(function () {});
+
+  var retry = document.getElementById("retryLoad");
+  if (retry) retry.addEventListener("click", function () { location.reload(); });
+
+  // Fallback only if app.js never started (for example, the network blocked it).
+  setTimeout(function () {
+    if (window.GTN_APP_READY) return;
+    var loading = document.getElementById("loading");
+    var note = document.getElementById("loadNote");
+    if (loading && loading.classList.contains("show") && note) {
+      note.textContent = "This is taking longer than usual. Check your internet connection, then reload.";
+    }
+    if (retry) retry.style.display = "";
+  }, 6000);
+  setTimeout(function () {
+    if (window.GTN_APP_READY) return;
+    var loading = document.getElementById("loading");
+    if (loading && loading.classList.contains("show")) {
+      showLogin("Couldn't load the portal. Check your internet connection and try again.");
+    }
+  }, 15000);
+})();
 </script>
 </body>
 </html>
