@@ -10,7 +10,9 @@ account approvals.
 - Security: `firestore.rules` (publish it in the Firebase console).
 
 Tutors see every open request and can filter the list by subject, day, period, or
-their own availability; students only see their own requests.
+their own availability; students only see their own requests. Tutors also edit
+their own listing (subjects, days, periods, topic tags) from the **My tutor
+profile** tab, and the change is shared with every account instantly.
 
 ## Deploy
 

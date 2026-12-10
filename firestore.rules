@@ -79,10 +79,30 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Public tutor listings (no email addresses here).
+    // Tutor listings (readable by approved members, no email addresses here).
     match /tutors/{uid} {
       allow read: if isApproved();
-      allow write: if isAdmin();
+
+      // Admins create and remove listings.
+      allow create, delete: if isAdmin();
+
+      // Tutors keep their own listing up to date (name stays admin-controlled).
+      allow update: if isAdmin()
+        || (signedIn()
+            && request.auth.uid == uid
+            && isTutor()
+            && onlyChanged(['grade', 'subjects', 'days', 'periods', 'topics', 'updatedAt'])
+            && request.resource.data.grade is int
+            && request.resource.data.grade >= 9
+            && request.resource.data.grade <= 12
+            && request.resource.data.subjects is list
+            && request.resource.data.subjects.size() <= 12
+            && request.resource.data.days is list
+            && request.resource.data.days.size() <= 7
+            && request.resource.data.periods is list
+            && request.resource.data.periods.size() <= 10
+            && request.resource.data.topics is list
+            && request.resource.data.topics.size() <= 12);
     }
 
     // Tutoring requests.

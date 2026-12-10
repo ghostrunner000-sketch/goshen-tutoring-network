@@ -179,6 +179,7 @@ function onSignedOut() {
   reqFilters.day = "";
   reqFilters.period = "";
   reqFilters.onlyMatch = false;
+  if ($("tutorForm")) delete $("tutorForm").dataset.dirty;
   show("login");
 }
 
@@ -242,8 +243,10 @@ function enterApp() {
   $("role").textContent = me.role === "admin" ? "Administrator" : "GTN member";
   $("adminTab").style.display = me.role === "admin" ? "" : "none";
   $("adminLink").style.display = me.role === "admin" ? "" : "none";
+  $("tutorTab").style.display = me.isTutor ? "" : "none";
   $("hello").textContent = "Hi, " + String(me.name || "").split(" ")[0];
   if (me.role !== "admin" && $("v-admin").classList.contains("active")) go("overview");
+  if (!me.isTutor && $("v-profile").classList.contains("active")) go("overview");
   if (!$("student").value) {
     const parts = String(me.name || "").split(" ");
     $("student").value = parts[0] || "";
@@ -299,6 +302,7 @@ function renderAll() {
   renderTutors();
   renderOverview();
   renderRequests();
+  renderProfile();
   renderAdmin();
 }
 
@@ -445,6 +449,35 @@ function renderRequests() {
   $("myRequests").innerHTML = out;
 }
 
+function fillChecks(el, name, values, selected, label) {
+  el.innerHTML = values.map((v) =>
+    '<label><input type="checkbox" name="' + name + '" value="' + esc(String(v)) + '"' +
+    (selected.map(String).includes(String(v)) ? " checked" : "") + "> " +
+    esc(label ? label(v) : v) + "</label>"
+  ).join("");
+}
+
+function renderProfile() {
+  if (!me || !me.isTutor) return;
+  const profile = tutors.find((t) => t.id === me.uid);
+  const form = $("tutorForm");
+  const missing = $("profileMissing");
+  if (!profile) {
+    form.style.display = "none";
+    missing.style.display = "block";
+    return;
+  }
+  form.style.display = "";
+  missing.style.display = "none";
+  if (form.dataset.dirty === "1" || form.contains(document.activeElement)) return;
+  $("tgrade").value = String(profile.grade || 9);
+  $("ttopics").value = (profile.topics || []).join(", ");
+  fillChecks($("tsubjects"), "subjects", SUBJECTS, profile.subjects || []);
+  fillChecks($("tdays"), "days", DAYS, profile.days || []);
+  fillChecks($("tperiods"), "periods", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], profile.periods || [],
+    (p) => (p === 10 ? "10th" : "P" + p));
+}
+
 function renderAdmin() {
   if (me.role !== "admin") return;
 
@@ -551,6 +584,45 @@ async function submitRequest(e) {
     $("lastName").value = parts.slice(1).join(" ") || "";
   } catch (err) {
     fail(err);
+  }
+}
+
+async function saveTutorProfile(e) {
+  e.preventDefault();
+  const form = $("tutorForm");
+  const msg = $("tutorMsg");
+  const grade = Number($("tgrade").value);
+  const subjects = chosen(form, "subjects");
+  const days = chosen(form, "days");
+  const periods = chosen(form, "periods").map(Number);
+  const topics = $("ttopics").value.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12);
+
+  if (!subjects.length || !days.length || !periods.length) {
+    msg.style.display = "block"; msg.className = "match no";
+    msg.innerHTML = "<b>Pick at least one subject, one day, and one period.</b>";
+    return;
+  }
+  try {
+    await updateDoc(doc(db, "tutors", me.uid), {
+      grade: grade,
+      subjects: subjects,
+      days: days,
+      periods: periods,
+      topics: topics,
+      updatedAt: serverTimestamp()
+    });
+    delete form.dataset.dirty;
+    renderProfile();
+    msg.style.display = "block"; msg.className = "match";
+    msg.innerHTML = "<b>Saved.</b><p>Students and admins now see these subjects and times.</p>";
+    toast("Tutor profile saved.");
+  } catch (err) {
+    if (err && err.code === "permission-denied") {
+      msg.style.display = "block"; msg.className = "match no";
+      msg.innerHTML = "<b>Could not save.</b><p>Firestore is still using the old rules. Publish the latest firestore.rules in the Firebase console.</p>";
+    } else {
+      fail(err);
+    }
   }
 }
 
@@ -713,6 +785,8 @@ async function removeMember(uid) {
 
 function go(view) {
   if (view === "admin" && me.role !== "admin") return;
+  if (view === "profile" && !me.isTutor) return;
+  if (view !== "profile" && $("tutorForm")) delete $("tutorForm").dataset.dirty;
   document.querySelectorAll(".view").forEach((x) => x.classList.toggle("active", x.id === "v-" + view));
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.view === view));
   window.scrollTo(0, 0);
@@ -732,6 +806,8 @@ function bindStaticEvents() {
   document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => go(b.dataset.goto)));
   ["search", "fs", "fp"].forEach((id) => $(id).addEventListener(id === "search" ? "input" : "change", renderTutors));
   $("studentForm").addEventListener("submit", submitRequest);
+  $("tutorForm").addEventListener("submit", saveTutorProfile);
+  $("tutorForm").addEventListener("input", () => { $("tutorForm").dataset.dirty = "1"; });
   $("myRequests").addEventListener("click", (e) => {
     if (e.target.closest("[data-clear-filters]")) {
       reqFilters.subject = "";

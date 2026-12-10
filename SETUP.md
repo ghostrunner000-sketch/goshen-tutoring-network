@@ -17,7 +17,9 @@ build step. Push to `main` and GitHub Pages publishes it.
 - Names, grades, emails and requests live in Firestore, not in the code.
 - Members can only read **their own** member record; only admins see the member list.
 - Tutor listings carry **no email addresses**, and tutoring requests carry **no student email**.
-- Only admins can change roles, approve accounts, assign tutors and edit tutor listings.
+- Tutors see every open request and can filter by subject/day/period/their own availability.
+- Tutors can edit their own listing (subjects, days, periods, grade, topic tags); only admins
+  can create/remove listings, change names, approve accounts and assign tutors.
 
 ## Data layout
 
@@ -123,7 +125,8 @@ GitHub Pages republishes in about a minute. Make sure **Settings → Pages** use
 - Approve it from the admin account → the pending tab should switch to the portal by itself.
 - Submit a request as a student → refresh → it should still be there.
 - Sign in as a tutor → **Requests** shows every open request; test the subject, day, period and “Only my matches” filters.
-- Accept it as a tutor → the student's Overview should show the session under "Upcoming events".
+- Open **My tutor profile** as a tutor → change subjects/days/periods → Save → the student's Tutoring tab and the admin table update without a refresh.
+- Accept a request as a tutor → the student's Overview should show the session under "Upcoming events".
 - Try to open the browser console and write to `members` as a student → should be denied.
 
 ## Troubleshooting
