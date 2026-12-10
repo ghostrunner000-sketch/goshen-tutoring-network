@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// Goshen Tutoring Network — Firestore security rules.
+//
+// Access model:
+//   - Any verified Google account can sign in.
+//   - @student.gcsny.org accounts are auto-approved on first sign-in.
+//   - Every other account starts as "pending" and needs an admin approval.
+//   - Admins are members with role == "admin".
+//
+// Bootstrap: the first admin is promoted in the Firebase console (see SETUP.md).
+// No personal email has to live in these rules.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function email() {
+      return request.auth.token.email;
+    }
+
+    function schoolEmail() {
+      return email().matches('(?i).*@student\\.gcsny\\.org$');
+    }
+
+    function memberPath(uid) {
+      return /databases/$(database)/documents/members/$(uid);
+    }
+
+    function myDoc() {
+      return get(memberPath(request.auth.uid)).data;
+    }
+
+    function isApproved() {
+      return signedIn()
+        && exists(memberPath(request.auth.uid))
+        && myDoc().status == 'approved';
+    }
+
+    function isAdmin() {
+      return isApproved() && myDoc().role == 'admin';
+    }
+
+    function isTutor() {
+      return isApproved()
+        && exists(/databases/$(database)/documents/tutors/$(request.auth.uid));
+    }
+
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // Members: private profile + role/approval state.
+    match /members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'status', 'isTutor', 'createdAt', 'updatedAt'])
+        && request.resource.data.email == email()
+        && request.resource.data.name is string
+        && request.resource.data.role == 'member'
+        && request.resource.data.isTutor == false
+        && request.resource.data.status is string
+        && (
+             (schoolEmail() && request.resource.data.status == 'approved')
+             || (!schoolEmail() && request.resource.data.status == 'pending')
+           );
+
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && onlyChanged(['name', 'grade', 'updatedAt']));
+
+      allow delete: if isAdmin();
+    }
+
+    // Public tutor listings (no email addresses here).
+    match /tutors/{uid} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+
+    // Tutoring requests.
+    match /requests/{id} {
+      allow read: if isApproved() && (
+        isAdmin()
+        || isTutor()
+        || resource.data.studentUid == request.auth.uid
+      );
+
+      allow create: if isApproved()
+        && request.resource.data.studentUid == request.auth.uid
+        && request.resource.data.studentName is string
+        && request.resource.data.grade is string
+        && request.resource.data.subject is string
+        && request.resource.data.topic is string
+        && request.resource.data.days is list
+        && request.resource.data.periods is list
+        && request.resource.data.status == 'Waiting for tutor'
+        && request.resource.data.assignedTutorUid == ''
+        && request.resource.data.assignedTutorName == ''
+        && request.resource.data.keys().hasOnly([
+             'studentUid', 'studentName', 'grade', 'subject', 'topic',
+             'days', 'periods', 'status', 'assignedTutorUid', 'assignedTutorName',
+             'passedBy', 'createdAt', 'updatedAt'
+           ]);
+
+      allow update: if isAdmin()
+        || (isTutor()
+            && onlyChanged(['status', 'assignedTutorUid', 'assignedTutorName', 'passedBy', 'updatedAt'])
+            && (
+                 (request.resource.data.status == 'Accepted'
+                  && request.resource.data.assignedTutorUid == request.auth.uid
+                  && (resource.data.status == 'Waiting for tutor' || resource.data.status == 'Matched')
+                  && (resource.data.assignedTutorUid == '' || resource.data.assignedTutorUid == request.auth.uid))
+                 || (request.resource.data.status == 'Waiting for tutor'
+                     && request.resource.data.assignedTutorUid == ''
+                     && (resource.data.status == 'Waiting for tutor'
+                         || (resource.data.status == 'Matched' && resource.data.assignedTutorUid == request.auth.uid)))
+               ))
+        || (request.auth.uid == resource.data.studentUid
+            && onlyChanged(['status', 'updatedAt'])
+            && request.resource.data.status == 'Closed');
+
+      allow delete: if isAdmin();
+    }
+  }
+}
