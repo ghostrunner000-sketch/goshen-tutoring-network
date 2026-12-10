@@ -9,6 +9,9 @@ account approvals.
 - Backend: Firebase Authentication (Google) + Firestore, free Spark plan.
 - Security: `firestore.rules` (publish it in the Firebase console).
 
+Tutors see every open request and can filter the list by subject, day, period, or
+their own availability; students only see their own requests.
+
 ## Deploy
 
 Push to `main`. GitHub Pages publishes from the repository root.

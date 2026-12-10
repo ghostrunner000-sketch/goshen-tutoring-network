@@ -45,6 +45,7 @@ let members = [];
 let memberUnsub = null;
 let dataUnsubs = [];
 let dataKey = "";
+const reqFilters = { subject: "", day: "", period: "", onlyMatch: false };
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -63,6 +64,8 @@ function esc(v) {
 const per = (n) => (Number(n) === 10 ? "10th period · After school" : "Period " + n);
 const ini = (name) => String(name || "?").split(/\s+/).map((x) => x[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
 const tsSeconds = (v) => (v && typeof v.seconds === "number" ? v.seconds : 0);
+const rDays = (r) => (r.days && r.days.length ? r.days : r.day ? [r.day] : []);
+const rPeriods = (r) => (r.periods && r.periods.length ? r.periods : r.period ? [r.period] : []).map(Number);
 const sessionTime = (r) => {
   const days = (r.days && r.days.length ? r.days : r.day ? [r.day] : []).join(", ");
   const periods = (r.periods && r.periods.length ? r.periods : r.period ? [r.period] : []).map(per).join(", ");
@@ -172,6 +175,10 @@ function onSignedOut() {
   tutors = [];
   requests = [];
   members = [];
+  reqFilters.subject = "";
+  reqFilters.day = "";
+  reqFilters.period = "";
+  reqFilters.onlyMatch = false;
   show("login");
 }
 
@@ -354,6 +361,28 @@ function requestCard(r) {
     "</div>";
 }
 
+function filterOption(value, label, active) {
+  return '<option value="' + esc(value) + '"' + (active ? " selected" : "") + ">" + esc(label) + "</option>";
+}
+
+function tutorRequestCard(r, profile) {
+  const isMine = r.assignedTutorUid === me.uid;
+  const helps = profile && tutorMatches(profile, r);
+  const canAct = r.status === "Waiting for tutor" || (r.status === "Matched" && isMine);
+  let extra = "";
+  if (r.status === "Matched" && !isMine && r.assignedTutorName) extra = " · Assigned to " + esc(r.assignedTutorName);
+  if (r.status === "Accepted") extra = " · Accepted by " + esc(r.assignedTutorName || "a tutor");
+  return '<div class="req"><b>' + esc(r.studentName) + " · Grade " + esc(r.grade) + "</b>" +
+    "<p>" + esc(r.subject) + " · " + esc(r.topic || "General help") + " · " + esc(sessionTime(r)) + extra + "</p>" +
+    '<span class="pill ' + pillClass(r.status) + '">' + esc(r.status) + "</span> " +
+    (helps ? '<span class="pill approved">Matches your availability</span> ' : "") +
+    (canAct
+      ? '<button class="btn small green" data-accept="' + esc(r.id) + '">Accept</button> ' +
+        '<button class="btn light small" data-pass="' + esc(r.id) + '">Pass</button>'
+      : "") +
+    "</div>";
+}
+
 function renderRequests() {
   if (!me) return;
   const mine = requests.filter((r) => r.studentUid === me.uid);
@@ -362,26 +391,55 @@ function renderRequests() {
 
   if (me.isTutor) {
     const profile = tutors.find((t) => t.id === me.uid);
-    let inbox;
     if (!profile) {
-      inbox = '<p class="sub">Your tutor listing has not been set up yet. Ask an admin to add your subjects and availability.</p>';
+      out += '<div class="panel"><h2>All tutoring requests</h2>' +
+        '<p class="sub">Your tutor listing has not been set up yet. Ask an admin to add your subjects and availability.</p></div>';
     } else {
-      const incoming = requests.filter((r) =>
-        r.studentUid !== me.uid &&
-        !(r.passedBy || []).includes(me.uid) &&
-        ((r.status === "Waiting for tutor" && tutorMatches(profile, r)) ||
-         (r.status === "Matched" && r.assignedTutorUid === me.uid))
-      );
-      inbox = incoming.length
-        ? incoming.map((r) =>
-            '<div class="req"><b>' + esc(r.studentName) + " · Grade " + esc(r.grade) + "</b><p>" +
-            esc(r.subject) + " · " + esc(r.topic || "General help") + " · " + esc(sessionTime(r)) + "</p>" +
-            '<button class="btn small green" data-accept="' + esc(r.id) + '">Accept request</button> ' +
-            '<button class="btn light small" data-pass="' + esc(r.id) + '">Pass</button></div>'
-          ).join("")
-        : '<p class="sub">No matching requests right now.</p>';
+      const subjectOpts = filterOption("", "All subjects", !reqFilters.subject) +
+        SUBJECTS.map((s) => filterOption(s, s, reqFilters.subject === s)).join("");
+      const dayOpts = filterOption("", "Any day", !reqFilters.day) +
+        DAYS.map((d) => filterOption(d, d, reqFilters.day === d)).join("");
+      const periodOpts = filterOption("", "Any period", !reqFilters.period) +
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((p) => filterOption(String(p), per(p), reqFilters.period === String(p))).join("");
+
+      const others = requests.filter((r) => r.studentUid !== me.uid && !(r.passedBy || []).includes(me.uid));
+      const open = others.filter((r) => r.status === "Waiting for tutor" || r.status === "Matched" || r.status === "Accepted");
+      const filtered = open.filter((r) => {
+        if (reqFilters.subject && r.subject !== reqFilters.subject) return false;
+        if (reqFilters.day && !rDays(r).includes(reqFilters.day)) return false;
+        if (reqFilters.period && !rPeriods(r).includes(Number(reqFilters.period))) return false;
+        if (reqFilters.onlyMatch &&
+            !(tutorMatches(profile, r) &&
+              (r.status === "Waiting for tutor" || (r.status === "Matched" && r.assignedTutorUid === me.uid)))) return false;
+        return true;
+      });
+      filtered.sort((a, b) => {
+        const am = tutorMatches(profile, a) ? 0 : 1;
+        const bm = tutorMatches(profile, b) ? 0 : 1;
+        return am - bm || tsSeconds(b.createdAt) - tsSeconds(a.createdAt);
+      });
+      const matches = filtered.filter((r) => tutorMatches(profile, r)).length;
+      const active = reqFilters.subject || reqFilters.day || reqFilters.period || reqFilters.onlyMatch;
+      const summary = reqFilters.onlyMatch
+        ? filtered.length + " matching request" + (filtered.length === 1 ? "" : "s")
+        : filtered.length + " open request" + (filtered.length === 1 ? "" : "s") +
+          (matches ? " · " + matches + " match your availability" : "");
+
+      out += '<div class="panel"><h2>All tutoring requests</h2>' +
+        '<p class="sub">Every open request is visible to all tutors. Filter the list to find students you can help.</p>' +
+        '<div class="filters" style="flex-wrap:wrap">' +
+          '<select data-rf="subject" aria-label="Filter by subject">' + subjectOpts + "</select>" +
+          '<select data-rf="day" aria-label="Filter by day">' + dayOpts + "</select>" +
+          '<select data-rf="period" aria-label="Filter by period">' + periodOpts + "</select>" +
+          '<label class="check"><input type="checkbox" data-rf="onlyMatch"' + (reqFilters.onlyMatch ? " checked" : "") + "> Only my matches</label>" +
+          (active ? '<button class="btn light small" data-clear-filters type="button">Clear filters</button>' : "") +
+        "</div>" +
+        '<p class="sub">' + summary + "</p>" +
+        (filtered.length
+          ? filtered.map((r) => tutorRequestCard(r, profile)).join("")
+          : '<p class="sub">' + (others.length ? "No requests match those filters." : "No open requests from other students right now.") + "</p>") +
+        "</div>";
     }
-    out += '<div class="panel"><h2>Requests you can help with</h2>' + inbox + "</div>";
   }
 
   $("myRequests").innerHTML = out;
@@ -484,8 +542,8 @@ async function submitRequest(e) {
     const eligible = matchTutors({ subject: subject, topic: topic, days: days, periods: periods });
     m.style.display = "block"; m.className = "match";
     m.innerHTML = "<b>Request sent to the GTN admins</b><p>" +
-      (eligible.length ? eligible.length + " eligible tutor(s) can see it" : "No tutor currently matches, but admins can review it") +
-      ". Tutors only see requests that match their subject and availability.</p>";
+      (eligible.length ? eligible.length + " tutor(s) match your subject and times." : "No tutor matches those times yet.") +
+      " Every tutor can see open requests, so someone can still pick it up.</p>";
     toast("Request submitted.");
     form.reset();
     const parts = String(me.name || "").split(" ");
@@ -675,11 +733,26 @@ function bindStaticEvents() {
   ["search", "fs", "fp"].forEach((id) => $(id).addEventListener(id === "search" ? "input" : "change", renderTutors));
   $("studentForm").addEventListener("submit", submitRequest);
   $("myRequests").addEventListener("click", (e) => {
+    if (e.target.closest("[data-clear-filters]")) {
+      reqFilters.subject = "";
+      reqFilters.day = "";
+      reqFilters.period = "";
+      reqFilters.onlyMatch = false;
+      renderRequests();
+      return;
+    }
     const btn = e.target.closest("[data-accept],[data-pass],[data-close]");
     if (!btn) return;
     if (btn.dataset.accept) acceptRequest(btn.dataset.accept);
     if (btn.dataset.pass) passRequest(btn.dataset.pass);
     if (btn.dataset.close) closeRequest(btn.dataset.close);
+  });
+  $("myRequests").addEventListener("change", (e) => {
+    const ctrl = e.target.closest("[data-rf]");
+    if (!ctrl) return;
+    const key = ctrl.dataset.rf;
+    reqFilters[key] = key === "onlyMatch" ? !!ctrl.checked : ctrl.value;
+    renderRequests();
   });
   $("v-admin").addEventListener("change", onAdminChange);
   $("v-admin").addEventListener("click", onAdminClick);

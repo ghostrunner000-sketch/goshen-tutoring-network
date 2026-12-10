@@ -122,6 +122,7 @@ GitHub Pages republishes in about a minute. Make sure **Settings → Pages** use
 - Sign in with a personal Gmail → should show "Waiting for approval".
 - Approve it from the admin account → the pending tab should switch to the portal by itself.
 - Submit a request as a student → refresh → it should still be there.
+- Sign in as a tutor → **Requests** shows every open request; test the subject, day, period and “Only my matches” filters.
 - Accept it as a tutor → the student's Overview should show the session under "Upcoming events".
 - Try to open the browser console and write to `members` as a student → should be denied.
 
